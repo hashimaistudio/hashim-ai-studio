@@ -113,7 +113,10 @@ button:disabled {
 <div class="container">
 
 <h1>Hashim AI Studio</h1>
-<p class="subtitle">AI Cinematic Video Generator – Wan 2.2</p>
+
+<p class="subtitle">
+AI Cinematic Video Generator – Wan 2.2
+</p>
 
 <label>Select Your Image</label>
 <input type="file" id="image" accept="image/*">
@@ -126,16 +129,15 @@ placeholder="Describe how you want your image to move..."></textarea>
 
 <label>Video Duration</label>
 <select id="duration">
+  <option value="5" selected>5 Seconds</option>
   <option value="10">10 Seconds</option>
-  <option value="15" selected>15 Seconds</option>
-  <option value="20">20 Seconds</option>
-  <option value="25">25 Seconds</option>
 </select>
 
 <div class="notice">
-  Long-duration generation is planned. The currently connected
-  Wan 2.2 backend has an approximately 5-second clip limit.
-  Multi-clip generation and joining are not yet enabled.
+5 seconds is the current expected clip duration.
+10 seconds will be tested with the connected backend.
+The backend may reject the longer request or return
+a shorter clip if it has a duration limit.
 </div>
 
 <button id="generate">Generate Video</button>
@@ -174,11 +176,21 @@ imageInput.addEventListener("change", () => {
 
   if (!file) return;
 
+  if (!file.type.startsWith("image/")) {
+    statusBox.textContent = "Please select a valid image.";
+    imageInput.value = "";
+    return;
+  }
+
   preview.src = URL.createObjectURL(file);
   preview.hidden = false;
 
+  video.pause();
   video.hidden = true;
   video.removeAttribute("src");
+  video.load();
+
+  statusBox.textContent = "Image selected successfully.";
 
 });
 
@@ -200,20 +212,9 @@ button.addEventListener("click", async () => {
     return;
   }
 
-  // Prevent wasting GPU quota:
-  // Current backend supports approximately 5 seconds.
-  if (duration > 5) {
-    statusBox.textContent =
-      "Long-duration generation is not ready yet. " +
-      "The current Wan 2.2 backend supports approximately " +
-      "5 seconds per clip. Multi-clip generation must be " +
-      "implemented before selecting 10–25 seconds.";
-
-    return;
-  }
-
   button.disabled = true;
   video.hidden = true;
+  video.pause();
 
   statusBox.textContent =
     "Connecting to Wan 2.2... Please wait.";
@@ -223,7 +224,8 @@ button.addEventListener("click", async () => {
     const client = await Client.connect(SPACE);
 
     statusBox.textContent =
-      "Uploading image and generating video...";
+      "Uploading image and generating " +
+      duration + "-second video. Please wait...";
 
     const result = await client.predict(
       "/generate_video",
@@ -243,18 +245,25 @@ button.addEventListener("click", async () => {
 
     const output = result.data[0];
 
-    if (output && output.url) {
+    const videoUrl =
+      typeof output === "string"
+        ? output
+        : output?.url;
 
-      video.src = output.url;
+    if (videoUrl) {
+
+      video.src = videoUrl;
       video.hidden = false;
 
       statusBox.textContent =
-        "Your video is ready!";
+        "Generation finished! Check the actual video duration.";
+
+      video.load();
 
     } else {
 
       statusBox.textContent =
-        "Generation finished, but video link could not be read.";
+        "Generation finished, but video link could not be read. Please try again.";
 
       console.log("Video result:", result);
 
