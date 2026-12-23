@@ -7,9 +7,7 @@
 <title>Hashim AI Studio</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -104,7 +102,16 @@ button:disabled {
   font-size: 12px;
   color: #aabbd0;
   text-align: center;
+  line-height: 1.5;
 }
+
+.section-title {
+  color: #62c5ff;
+  margin-top: 25px;
+  border-bottom: 1px solid #526783;
+  padding-bottom: 8px;
+}
+
 </style>
 </head>
 
@@ -115,8 +122,10 @@ button:disabled {
 <h1>Hashim AI Studio</h1>
 
 <p class="subtitle">
-AI Cinematic Video Generator – Wan 2.2
+AI Cinematic Video Generator
 </p>
+
+<h3 class="section-title">1. Image & Prompt</h3>
 
 <label>Select Your Image</label>
 <input type="file" id="image" accept="image/*">
@@ -125,19 +134,52 @@ AI Cinematic Video Generator – Wan 2.2
 
 <label>Describe Your Video</label>
 <textarea id="prompt"
-placeholder="Describe how you want your image to move..."></textarea>
+placeholder="Describe your scene, characters, movements and actions..."></textarea>
+
+<h3 class="section-title">2. Video Settings</h3>
+
+<label>Video Quality</label>
+<select id="quality">
+  <option value="720p" selected>720p HD (Default)</option>
+  <option value="1080p">1080p Full HD</option>
+</select>
+
+<label>Video Ratio</label>
+<select id="ratio">
+  <option value="16:9">16:9 - YouTube Landscape</option>
+  <option value="9:16">9:16 - TikTok / Shorts</option>
+  <option value="1:1">1:1 - Square Video</option>
+</select>
 
 <label>Video Duration</label>
 <select id="duration">
   <option value="5" selected>5 Seconds</option>
-  <option value="10">10 Seconds</option>
+  <option value="10" disabled>10 Seconds - Coming Soon</option>
 </select>
 
 <div class="notice">
-5 seconds is the current expected clip duration.
-10 seconds will be tested with the connected backend.
-The backend may reject the longer request or return
-a shorter clip if it has a duration limit.
+Current Wan 2.2 backend supports a maximum of
+5 seconds. The selected quality and ratio are saved
+as preferences in this interface but are not yet
+applied to the generated video. Backend upgrades
+are required for actual 720p/1080p and ratio control.
+</div>
+
+<h3 class="section-title">3. Character Voice & Lip-Sync</h3>
+
+<div class="notice">
+Coming in the next upgrade:
+<br><br>
+• Separate AI voices for each character.
+<br>
+• Character-wise English dialogue.
+<br>
+• Lip-sync with speaking characters.
+<br>
+• No external narrator.
+<br><br>
+These features require a separate audio and
+lip-sync backend.
 </div>
 
 <button id="generate">Generate Video</button>
@@ -147,7 +189,7 @@ a shorter clip if it has a duration limit.
 <video id="video" controls playsinline hidden></video>
 
 <p class="small">
-Powered by Wan 2.2 Image-to-Video
+Hashim AI Studio | Powered by Wan 2.2
 </p>
 
 </div>
@@ -166,6 +208,8 @@ const imageInput = document.getElementById("image");
 const preview = document.getElementById("preview");
 const promptInput = document.getElementById("prompt");
 const durationInput = document.getElementById("duration");
+const qualityInput = document.getElementById("quality");
+const ratioInput = document.getElementById("ratio");
 const button = document.getElementById("generate");
 const statusBox = document.getElementById("status");
 const video = document.getElementById("video");
@@ -199,16 +243,22 @@ button.addEventListener("click", async () => {
   const file = imageInput.files[0];
   const prompt = promptInput.value.trim();
   const duration = Number(durationInput.value);
+  const quality = qualityInput.value;
+  const ratio = ratioInput.value;
 
   if (!file) {
-    statusBox.textContent =
-      "Please select an image first.";
+    statusBox.textContent = "Please select an image first.";
     return;
   }
 
   if (!prompt) {
+    statusBox.textContent = "Please write your video prompt.";
+    return;
+  }
+
+  if (duration !== 5) {
     statusBox.textContent =
-      "Please write your video prompt.";
+      "Current backend only supports 5 seconds.";
     return;
   }
 
@@ -217,15 +267,17 @@ button.addEventListener("click", async () => {
   video.pause();
 
   statusBox.textContent =
-    "Connecting to Wan 2.2... Please wait.";
+    "Connecting to Wan 2.2...\n" +
+    "Quality preference: " + quality +
+    "\nRatio preference: " + ratio +
+    "\nGenerating 5-second video. Please wait...";
 
   try {
 
     const client = await Client.connect(SPACE);
 
     statusBox.textContent =
-      "Uploading image and generating " +
-      duration + "-second video. Please wait...";
+      "Uploading image and generating video. Please wait...";
 
     const result = await client.predict(
       "/generate_video",
@@ -235,7 +287,7 @@ button.addEventListener("click", async () => {
         steps: 4,
         negative_prompt:
           "blurry, distorted, low quality, flickering, deformed",
-        duration_seconds: duration,
+        duration_seconds: 5,
         guidance_scale: 5,
         guidance_scale_2: 5,
         seed: 0,
@@ -254,16 +306,18 @@ button.addEventListener("click", async () => {
 
       video.src = videoUrl;
       video.hidden = false;
+      video.load();
 
       statusBox.textContent =
-        "Generation finished! Check the actual video duration.";
-
-      video.load();
+        "Generation finished!\n" +
+        "Selected preferences: " + quality +
+        " | " + ratio +
+        "\nActual output quality and ratio depend on the backend.";
 
     } else {
 
       statusBox.textContent =
-        "Generation finished, but video link could not be read. Please try again.";
+        "Video link could not be read. Please try again.";
 
       console.log("Video result:", result);
 
