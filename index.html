@@ -1,126 +1,282 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hashim AI Studio</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#081225;color:white;font-family:Arial,sans-serif;padding:22px}
-.container{max-width:650px;margin:25px auto;background:#12213b;padding:25px;border-radius:18px}
-h1{text-align:center;color:#62c5ff}
-.subtitle{text-align:center;color:#b7c7dc}
-label{display:block;margin:20px 0 8px;font-weight:bold}
-input,textarea{width:100%;padding:13px;border:1px solid #526783;border-radius:9px;background:#09172c;color:white}
-textarea{height:110px;resize:vertical}
-button{width:100%;padding:15px;margin-top:20px;border:0;border-radius:10px;background:#1689e8;color:white;font-size:17px;font-weight:bold}
-button:disabled{opacity:.5}
-#preview,#video{width:100%;margin-top:15px;border-radius:12px}
-#status{margin-top:18px;text-align:center;color:#80d1ff;white-space:pre-wrap}
-.small{font-size:12px;color:#aabbd0;text-align:center}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #081225;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 18px;
+}
+
+.container {
+  max-width: 650px;
+  margin: 25px auto;
+  background: #12213b;
+  padding: 25px;
+  border-radius: 18px;
+}
+
+h1 {
+  text-align: center;
+  color: #62c5ff;
+}
+
+.subtitle {
+  text-align: center;
+  color: #b7c7dc;
+}
+
+label {
+  display: block;
+  margin: 20px 0 8px;
+  font-weight: bold;
+}
+
+input, textarea, select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #526783;
+  border-radius: 9px;
+  background: #09172c;
+  color: white;
+  font-size: 15px;
+}
+
+textarea {
+  height: 110px;
+  resize: vertical;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #1689e8;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+#preview, #video {
+  width: 100%;
+  margin-top: 15px;
+  border-radius: 12px;
+}
+
+#status {
+  margin-top: 18px;
+  text-align: center;
+  color: #80d1ff;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.notice {
+  background: #263650;
+  padding: 12px;
+  border-radius: 9px;
+  color: #ffd58a;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+
+.small {
+  font-size: 12px;
+  color: #aabbd0;
+  text-align: center;
+}
 </style>
 </head>
+
 <body>
+
 <div class="container">
+
 <h1>Hashim AI Studio</h1>
-<p class="subtitle">Create AI Videos with Wan 2.2</p>
+<p class="subtitle">AI Cinematic Video Generator – Wan 2.2</p>
 
 <label>Select Your Image</label>
 <input type="file" id="image" accept="image/*">
+
 <img id="preview" hidden>
 
 <label>Describe Your Video</label>
-<textarea id="prompt" placeholder="Describe how you want your image to move..."></textarea>
+<textarea id="prompt"
+placeholder="Describe how you want your image to move..."></textarea>
 
-<label>Video Duration (seconds)</label>
+<label>Video Duration</label>
 <select id="duration">
-<option value="5">5 seconds</option>
-<option value="3">3 seconds</option>
-<option value="2">2 seconds</option>
+  <option value="10">10 Seconds</option>
+  <option value="15" selected>15 Seconds</option>
+  <option value="20">20 Seconds</option>
+  <option value="25">25 Seconds</option>
 </select>
 
+<div class="notice">
+  Long-duration generation is planned. The currently connected
+  Wan 2.2 backend has an approximately 5-second clip limit.
+  Multi-clip generation and joining are not yet enabled.
+</div>
+
 <button id="generate">Generate Video</button>
+
 <div id="status">Ready to create your video.</div>
 
 <video id="video" controls playsinline hidden></video>
-<p class="small">Powered by Wan 2.2 Image-to-Video</p>
+
+<p class="small">
+Powered by Wan 2.2 Image-to-Video
+</p>
+
 </div>
 
 <script type="module">
-import { Client, handle_file } from
-"https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 
-const SPACE = "https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space";
+import {
+  Client,
+  handle_file
+} from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+
+const SPACE =
+"https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space";
+
 const imageInput = document.getElementById("image");
 const preview = document.getElementById("preview");
 const promptInput = document.getElementById("prompt");
+const durationInput = document.getElementById("duration");
 const button = document.getElementById("generate");
 const statusBox = document.getElementById("status");
 const video = document.getElementById("video");
 
 imageInput.addEventListener("change", () => {
+
   const file = imageInput.files[0];
+
   if (!file) return;
+
   preview.src = URL.createObjectURL(file);
   preview.hidden = false;
+
   video.hidden = true;
+  video.removeAttribute("src");
+
 });
 
 button.addEventListener("click", async () => {
+
   const file = imageInput.files[0];
   const prompt = promptInput.value.trim();
+  const duration = Number(durationInput.value);
 
   if (!file) {
-    statusBox.textContent = "Please select an image first.";
+    statusBox.textContent =
+      "Please select an image first.";
     return;
   }
 
   if (!prompt) {
-    statusBox.textContent = "Please write your video prompt.";
+    statusBox.textContent =
+      "Please write your video prompt.";
+    return;
+  }
+
+  // Prevent wasting GPU quota:
+  // Current backend supports approximately 5 seconds.
+  if (duration > 5) {
+    statusBox.textContent =
+      "Long-duration generation is not ready yet. " +
+      "The current Wan 2.2 backend supports approximately " +
+      "5 seconds per clip. Multi-clip generation must be " +
+      "implemented before selecting 10–25 seconds.";
+
     return;
   }
 
   button.disabled = true;
   video.hidden = true;
-  statusBox.textContent = "Connecting to Wan 2.2... Please wait.";
+
+  statusBox.textContent =
+    "Connecting to Wan 2.2... Please wait.";
 
   try {
+
     const client = await Client.connect(SPACE);
 
-    statusBox.textContent = "Uploading image and generating video. This may take some time...";
+    statusBox.textContent =
+      "Uploading image and generating video...";
 
-    const result = await client.predict("/generate_video", {
-      input_image: handle_file(file),
-      prompt: prompt,
-      steps: 4,
-      negative_prompt: "blurry, distorted, low quality, flickering, deformed",
-      duration_seconds: Number(document.getElementById("duration").value),
-      guidance_scale: 5,
-      guidance_scale_2: 5,
-      seed: 0,
-      randomize_seed: true
-    });
+    const result = await client.predict(
+      "/generate_video",
+      {
+        input_image: handle_file(file),
+        prompt: prompt,
+        steps: 4,
+        negative_prompt:
+          "blurry, distorted, low quality, flickering, deformed",
+        duration_seconds: duration,
+        guidance_scale: 5,
+        guidance_scale_2: 5,
+        seed: 0,
+        randomize_seed: true
+      }
+    );
 
     const output = result.data[0];
 
     if (output && output.url) {
+
       video.src = output.url;
       video.hidden = false;
-      statusBox.textContent = "Your video is ready!";
+
+      statusBox.textContent =
+        "Your video is ready!";
+
     } else {
-      statusBox.textContent = "Generation finished, but the video link could not be read. Please try again.";
+
+      statusBox.textContent =
+        "Generation finished, but video link could not be read.";
+
       console.log("Video result:", result);
+
     }
 
   } catch (error) {
+
     console.error(error);
-    statusBox.textContent = "Generation failed: " + (error.message || "Please try again later.");
+
+    statusBox.textContent =
+      "Generation failed: " +
+      (error.message || "Please try again later.");
+
+  } finally {
+
+    button.disabled = false;
+
   }
 
-  button.disabled = false;
 });
+
 </script>
+
 </body>
 </html>
